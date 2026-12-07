@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Два пирожных — интерактивная логопедическая игра</title>
+<style>
+:root{--blue:#315f82;--ink:#203c5a;--muted:#66809a;--cream:#f5efe3;--line:#e5d9c9;--gold:#d6a447}
+*{box-sizing:border-box}
+body{margin:0;padding:22px;background:#f1eee8;font-family:Arial,sans-serif;color:var(--ink)}
+#game{max-width:1050px;margin:auto;background:#fffdf9;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 12px 35px #26394a12}
+.hero{background:var(--cream);padding:28px 32px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:13px;letter-spacing:1.5px;font-weight:800;color:var(--blue)}
+h1{font-family:Georgia,serif;font-size:clamp(30px,5vw,44px);margin:9px 0;color:var(--ink)}
+.sub{color:var(--muted);font-size:17px}
+.body{padding:28px 32px}
+.muted{color:var(--muted);line-height:1.65}
+.center{text-align:center}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:24px 0}
+.tile,.memory{border:1px solid var(--line);border-radius:16px;padding:17px;background:white}
+.tile b{display:block;color:var(--blue);margin-bottom:9px;font-size:17px}
+.btn{border:0;border-radius:13px;background:var(--blue);color:white;padding:14px 23px;font-weight:bold;font-size:16px;cursor:pointer}
+.btn.secondary{background:#eee8dd;color:#29415b}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.topline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.track{height:8px;background:#ebe6dd;border-radius:10px;margin:15px 0 26px;overflow:hidden}
+.fill{height:100%;background:var(--gold);transition:width .3s}
+.question{font-size:22px;line-height:1.4;font-weight:700;color:var(--ink);margin:20px 0}
+.answer{display:block;width:100%;text-align:left;background:white;border:1px solid var(--line);border-radius:13px;padding:14px 17px;margin:10px 0;color:#294765;cursor:pointer;font-size:16px}
+.answer:hover{border-color:#7896ad}
+.answer.good{border:1px solid #21834e;background:#eaf6ef}
+.answer.bad{border:1px solid #c64b4b;background:#fff0ed}
+.feedback{font-weight:bold;margin:14px 0;min-height:24px}
+.green{color:#16814b}.red{color:#bd4545}
+.controls{display:flex;justify-content:space-between;gap:12px;margin-top:28px;flex-wrap:wrap}
+.event{display:flex;gap:12px;align-items:center;background:white;border:1px solid var(--line);border-radius:13px;padding:12px;margin:10px 0;line-height:1.5}
+.event select{padding:9px;border:1px solid var(--line);border-radius:9px;color:#294765;background:#fff;font-size:16px;min-width:68px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:18px 0}
+.memory{min-height:120px}.emoji{font-size:26px}.memory b{display:block;margin:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.chip{background:#f4eee3;border:1px solid var(--line);border-radius:30px;padding:9px 14px;font-size:14px}
+.summary{background:var(--cream);border-radius:16px;padding:20px;margin:20px 0}
+textarea{width:100%;min-height:100px;border:1px solid var(--line);border-radius:12px;padding:13px;font:inherit;resize:vertical}
+.small{font-size:14px;color:var(--muted);line-height:1.65}
+@media(max-width:600px){body{padding:8px}.hero,.body{padding:20px 16px}.question{font-size:19px}.event{align-items:flex-start}.event select{min-width:62px}}
+</style>
+</head>
+<body>
+<div id="game">
+<header class="hero">
+<div class="eyebrow">ИНТЕРАКТИВНАЯ ЛОГОПЕДИЧЕСКАЯ ИГРА · 7–9 ЛЕТ</div>
+<h1>«Два пирожных»</h1>
+<div class="sub">По рассказу · Пять заданий на понимание и связную речь</div>
+</header>
+<main class="body" id="gameBody">
+<div class="center">
+<h2 style="font: bold 30px Georgia;color:var(--ink);margin:15px 0">Привет! Начинаем игру?</h2>
+<p class="muted" style="max-width:690px;margin:auto">Выполни пять заданий. За первые четыре блока баллы начисляются автоматически. В последнем задании перескажи рассказ по опорным карточкам, а затем самостоятельно.</p>
+</div>
+<div class="tiles">
+<div class="tile"><b>1. Проверь понимание</b><span class="muted">15 вопросов с вариантами ответов</span></div>
+<div class="tile"><b>2. Верно или неверно</b><span class="muted">10 утверждений по рассказу</span></div>
+<div class="tile"><b>3. Восстанови порядок</b><span class="muted">Расставь события по порядку</span></div>
+<div class="tile"><b>4. Почему герои так поступили?</b><span class="muted">4 вопроса на рассуждение</span></div>
+<div class="tile"><b>5. Перескажи</b><span class="muted">Сначала по опорам, затем самостоятельно</span></div>
+</div>
+<div class="center"><button class="btn" id="start">Начать игру</button></div>
+</main>
+</div>
+<script>
+(()=>{
+const body=document.getElementById('gameBody');
+const quiz=[
+["Что мама попросила сделать дочерей?",["Убрать комнату","Вымыть посуду","Приготовить обед","Сходить в магазин"],1],
+["Чем была занята Наташа в начале рассказа?",["Читала книгу","Рисовала","Играла с куклой","Лепила из пластилина"],0],
+["Что делала Оля?",["Смотрела телевизор","Решала задачу","Лепила булочки и крендельки","Собирала игрушки"],2],
+["Как Оля решила поступить после просьбы мамы?",["Сначала закончить лепку","Сначала помочь, потом лепить","Попросить Наташу помочь","Уйти гулять"],1],
+["Что ответила Наташа на просьбу Оли прийти помочь?",["Сейчас же приду","Сначала дочитаю главу","Я уже всё сделала","Пусть мама подождёт"],1],
+["О чём читала Наташа?",["О путешествиях по Африке","О космосе","О животных Арктики","О морских приключениях"],0],
+["В какой долине, по словам Наташи, она путешествовала?",["Амазонки","Нила","Конго","Волги"],2],
+["Что, по словам Наташи, окружало её в путешествии?",["Горы и снег","Пальмы, лианы и попугаи","Пустыня и верблюды","Лес и медведи"],1],
+["Что сделала Оля, когда поняла, что Наташа не идёт?",["Начала сердиться","Села читать","Вздохнула и ушла","Позвала папу"],2],
+["Примерно через сколько времени Оля убрала чистые тарелки?",["Через пять минут","Через двадцать минут","Через час","На следующий день"],1],
+["Что сделала Оля после того, как убрала тарелки?",["Принялась за лепку","Пошла гулять","Стала читать","Легла спать"],0],
+["Что сделала Наташа, когда наконец закрыла книгу?",["Заплакала","Удивилась и рассмеялась","Позвала маму","Начала лепить"],1],
+["Что спросила Наташа у Оли?",["Где мои тарелки?","Почему ты не читала?","Чем это ты губы вымазала?","Где мои пирожные?"],2],
+["Что ответила Оля?",["Съела одно пирожное","Съела два пирожных","Ничего не ела","Отдала оба маме"],1],
+["Почему Оля не оставила одно пирожное Наташе?",["Она не любила сестру","Она забыла о сестре","Мама сказала, что Наташа неизвестно когда вернётся из Африки, а пирожное с кремом может испортиться","Наташа сама отказалась"],2]
+];
+const truth=[
+["Оля лепила из пластилина булочки и крендельки.",true],
+["Наташа сразу пошла помогать маме.",false],
+["Оля решила сначала помочь маме, а потом лепить.",true],
+["Наташа читала книгу о путешествиях по Африке.",true],
+["Наташа рассказывала о долине реки Нил.",false],
+["Оля ждала Наташу около двадцати минут.",true],
+["Оля убрала чистые тарелки.",true],
+["Наташа сама съела два пирожных.",false],
+["Оля съела два пирожных с кремом.",true],
+["Оля объяснила, что пирожное могло испортиться.",true]
+];
+/* Хронология событий зафиксирована отдельно от порядка их показа.
+   В поле order хранится правильный номер события в рассказе. */
+const events=[
+{order:1,text:"Мама попросила дочерей вымыть посуду."},
+{order:2,text:"Оля сказала: «Сначала помогу, а потом весь вечер лепить буду» — и пошла на кухню."},
+{order:3,text:"Наташа сказала, что придёт после того, как дочитает главу."},
+{order:4,text:"Оля вернулась в комнату и спросила Наташу, почему та не идёт помогать."},
+{order:5,text:"Наташа ответила, что путешествует по долине реки Конго, и перевернула страницу."},
+{order:6,text:"Оля убрала чистые тарелки и снова принялась за лепку."},
+{order:7,text:"Наташа закрыла книгу и спросила Олю, чем та вымазала губы."},
+{order:8,text:"Оля рассказала, что съела два пирожных."}
+];
+const why=[
+["Что сказала Оля, когда решила пойти помогать маме?",["«Сначала помогу, а потом весь вечер лепить буду»","«Сначала дочитаю главу, а потом помогу»","«Пусть Наташа сначала вымоет посуду»","«Я сегодня не буду лепить»"],0],
+["Почему Наташа не пошла помогать сразу?",["Она не услышала маму","Она была увлечена книгой и хотела дочитать главу","Она ушла гулять","Она уже вымыла посуду"],1],
+["Почему Оля вздохнула и ушла из комнаты?",["Она рассердилась на маму","Она устала лепить","Наташа не захотела отрываться от книги","Она потеряла пластилин"],2],
+["Почему Оля съела оба пирожных?",["Она хотела наказать Наташу","Мама велела ей съесть пирожное, потому что оно с кремом могло испортиться, пока Наташа неизвестно когда вернётся","Наташа попросила её съесть оба","Оля решила не оставлять сестре угощение"],1]
+];
+let block=0,index=0,score=0,answers=[],sequenceValues={},sequenceDone=false,whyAnswers=[],retellPoints=0;
+const $=s=>body.querySelector(s);
+function header(title,sub){return `<div class="topline"><span>Блок ${block+1} из 5 · ${title}</span><span>Баллы: ${score}</span></div><div class="track"><div class="fill" style="width:${block*20}%"></div></div><p class="muted">${sub||""}</p>`}
+function controls(left,right){return `<div class="controls">${left||'<span></span>'}${right||''}</div>`}
+function render(){if(block===0)choice();else if(block===1)truthQuestion();else if(block===2)sequence();else if(block===3)reason();else retell()}
+function choice(){
+ const q=quiz[index],sel=answers[index];
+ body.innerHTML=header("Проверь понимание",`Вопрос ${index+1} из 15`)+`<div class="question">${q[0]}</div><div>${q[1].map((v,i)=>`<button class="answer" data-i="${i}" ${sel!==undefined?'disabled':''}>${v}</button>`).join('')}</div><div class="feedback" id="fb"></div>`+controls(index?'<button class="btn secondary" id="prev">Назад</button>':'<span></span>',`<button class="btn" id="next" ${sel===undefined?'disabled':''}>${index===14?'Завершить блок':'Следующий вопрос'}</button>`);
+ if(sel!==undefined)showChoiceFeedback(q,sel);
+ body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(answers[index]!==undefined)return;answers[index]=+b.dataset.i;const ok=answers[index]===q[2];if(ok)score++;showChoiceFeedback(q,answers[index]);$('#next').disabled=false});
+ nav(14,()=>{block=1;index=0;answers=[];render()});
+}
+function showChoiceFeedback(q,sel){body.querySelectorAll('[data-i]').forEach((x,i)=>{x.disabled=true;if(i===q[2])x.classList.add('good');else if(i===sel)x.classList.add('bad')});$('#fb').innerHTML=sel===q[2]?'<span class="green">Верно! +1 балл</span>':'<span class="red">Не совсем. Правильный ответ выделен зелёным.</span>'}
+function truthQuestion(){
+ const q=truth[index],sel=answers[index],correct=q[1]?0:1;
+ body.innerHTML=header("Верно или неверно",`Утверждение ${index+1} из 10`)+`<div class="question">${q[0]}</div><div><button class="answer" data-i="0" ${sel!==undefined?'disabled':''}>Верно</button><button class="answer" data-i="1" ${sel!==undefined?'disabled':''}>Неверно</button></div><div class="feedback" id="fb"></div>`+controls(index?'<button class="btn secondary" id="prev">Назад</button>':'<span></span>',`<button class="btn" id="next" ${sel===undefined?'disabled':''}>${index===9?'Завершить блок':'Следующее утверждение'}</button>`);
+ if(sel!==undefined)showTruthFeedback(correct,sel);
+ body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(answers[index]!==undefined)return;answers[index]=+b.dataset.i;if(answers[index]===correct)score++;showTruthFeedback(correct,answers[index]);$('#next').disabled=false});
+ nav(9,()=>{block=2;index=0;answers=[];render()});
+}
+function showTruthFeedback(correct,sel){body.querySelectorAll('[data-i]').forEach((x,i)=>{x.disabled=true;if(i===correct)x.classList.add('good');else if(i===sel)x.classList.add('bad')});$('#fb').innerHTML=sel===correct?'<span class="green">Верно! +1 балл</span>':'<span class="red">Ответ неверный. Вспомни события рассказа.</span>'}
+function nav(last,finish){const p=$('#prev'),n=$('#next');if(p)p.onclick=()=>{index--;render()};if(n)n.onclick=()=>{if(answers[index]===undefined)return;if(index<last){index++;render()}else finish()}}
+function sequence(){
+ const shown=[6,2,7,0,4,1,5,3]; // намеренно перемешанный порядок карточек
+ body.innerHTML=header("Последовательность событий","В каждой строке выбери номер, под которым событие произошло в рассказе. Используй каждый номер от 1 до 8 только один раз.")+
+ shown.map((eventIndex,row)=>{const e=events[eventIndex];return `<div class="event"><select data-event="${eventIndex}" aria-label="Номер события"><option value="">№</option>${events.map((_,i)=>`<option value="${i+1}" ${sequenceValues[eventIndex]===i+1?'selected':''}>${i+1}</option>`).join('')}</select><span>${e.text}</span></div>`}).join('')+
+ `<div class="feedback" id="fb"></div>`+controls('<button class="btn secondary" id="prev">К началу</button>',`<button class="btn" id="check">${sequenceDone?'Перейти дальше':'Проверить порядок'}</button>`);
+ body.querySelectorAll('select').forEach(s=>s.onchange=()=>{sequenceValues[s.dataset.event]=s.value===''?'':Number(s.value)});
+ $('#prev').onclick=()=>{block=1;index=9;render()};
+ $('#check').onclick=()=>{
+ if(sequenceDone){block=3;index=0;render();return}
+ const vals=events.map((_,i)=>sequenceValues[i]);
+ if(vals.some(v=>v===''||v===undefined)||new Set(vals).size!==8){$('#fb').innerHTML='<span class="red">Заполни все строки. Каждый номер от 1 до 8 можно использовать только один раз.</span>';return}
+ let points=0;
+ events.forEach((e,i)=>{if(Number(vals[i])===e.order)points++});
+ score+=points;sequenceDone=true;
+ $('#fb').innerHTML=`<span class="${points===8?'green':'red'}">Правильно расставлено: ${points} из 8. Начислено ${points} баллов.</span><br><span class="small">Правильные номера для карточек сверху вниз: ${shown.map(i=>events[i].order).join(', ')}.</span>`;
+ $('#check').textContent='Перейти дальше';
+ };
+}
+function reason(){
+ const q=why[index],sel=whyAnswers[index];
+ body.innerHTML=header("Почему герои так поступили?",`Вопрос ${index+1} из 4`)+`<div class="question">${q[0]}</div><div>${q[1].map((v,i)=>`<button class="answer" data-i="${i}" ${sel!==undefined?'disabled':''}>${v}</button>`).join('')}</div><div class="feedback" id="fb"></div>`+controls(index?'<button class="btn secondary" id="prev">Назад</button>':'<span></span>',`<button class="btn" id="next" ${sel===undefined?'disabled':''}>${index===3?'Завершить блок':'Следующий вопрос'}</button>`);
+ if(sel!==undefined)showWhy(q,sel);
+ body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(whyAnswers[index]!==undefined)return;whyAnswers[index]=+b.dataset.i;if(whyAnswers[index]===q[2])score+=2;showWhy(q,whyAnswers[index]);$('#next').disabled=false});
+ const p=$('#prev'),n=$('#next');if(p)p.onclick=()=>{index--;render()};if(n)n.onclick=()=>{if(whyAnswers[index]===undefined)return;if(index<3){index++;render()}else{block=4;index=0;render()}};
+}
+function showWhy(q,sel){body.querySelectorAll('[data-i]').forEach((x,i)=>{x.disabled=true;if(i===q[2])x.classList.add('good');else if(i===sel)x.classList.add('bad')});$('#fb').innerHTML=sel===q[2]?'<span class="green">Верно! +2 балла</span>':'<span class="red">Подумай, что чувствовали и чего хотели герои.</span>'}
+function retell(){
+ body.innerHTML=header("Пересказ","Сначала перескажи рассказ по опорным карточкам. Затем расскажи самостоятельно, не глядя на подсказки.")+
+ `<div class="cards">
+ <div class="memory"><div class="emoji">🍽️</div><b>Просьба мамы</b><span class="small">Посуду · помощь · две сестры</span></div>
+ <div class="memory"><div class="emoji">📖</div><b>Наташа</b><span class="small">Книга · Африка · Конго</span></div>
+ <div class="memory"><div class="emoji">🎨</div><b>Оля</b><span class="small">Пластилин · решение помочь</span></div>
+ <div class="memory"><div class="emoji">⏳</div><b>Ожидание</b><span class="small">Наташа читает · Оля возвращается</span></div>
+ <div class="memory"><div class="emoji">🍰</div><b>Пирожные</b><span class="small">Два пирожных · объяснение Оли</span></div></div>
+ <div class="chips">${["сначала","затем","потом","пока","поэтому","в итоге"].map(x=>`<span class="chip">${x}</span>`).join('')}</div>
+ <p><b>Расскажи самостоятельно:</b></p><textarea id="retell" placeholder="Здесь можно записать ключевые слова или план пересказа..."></textarea>
+ <div class="summary"><b>Критерии оценки пересказа — до 7 баллов</b><p class="small">1. Переданы основные события — 0–2 балла.<br>2. События расположены последовательно — 0–2 балла.<br>3. Использованы связующие слова — 0–1 балл.<br>4. Рассказ полный, без существенных пропусков — 0–1 балл.<br>5. Самостоятельность и грамматически правильная речь — 0–1 балл.</p>
+ <label for="manual"><b>Баллы логопеда за пересказ (0–7):</b></label><br><input id="manual" type="number" min="0" max="7" value="0" style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:9px;width:90px"></div>`+
+ controls('<button class="btn secondary" id="prev">Назад</button>','<button class="btn" id="finish">Завершить игру</button>');
+ $('#prev').onclick=()=>{block=3;index=3;render()};
+ $('#finish').onclick=()=>{retellPoints=Math.max(0,Math.min(7,Number($('#manual').value)||0));score+=retellPoints;body.innerHTML=`<div class="center"><h2 style="font: bold 32px Georgia;color:var(--ink)">Игра завершена!</h2><div style="font-size:52px;margin:18px">🏆</div><div class="summary"><div class="muted">Твой результат</div><div style="font-size:42px;font-weight:bold;color:var(--blue)">${score} / 48</div><p>Первые четыре блока: ${score-retellPoints} баллов</p><p>Пересказ: ${retellPoints} из 7 баллов</p></div><p>${score>=44?'Отличная работа!':score>=34?'Хороший результат!':'Есть что повторить. Попробуй ещё раз!'}</p><button class="btn" id="again">Играть ещё раз</button></div>`;$('#again').onclick=reset};
+}
+function reset(){block=0;index=0;score=0;answers=[];sequenceValues={};sequenceDone=false;whyAnswers=[];retellPoints=0;body.innerHTML=`<div class="center"><h2 style="font: bold 30px Georgia;color:var(--ink)">Привет! Начинаем игру?</h2><p class="muted">Выполни пять заданий по рассказу «Два пирожных».</p><button class="btn" id="start">Начать игру</button></div>`;$('#start').onclick=()=>{block=0;render()}}
+document.getElementById('start').onclick=()=>{block=0;render()};
+})();
+</script>
+</body>
+</html>
